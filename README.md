@@ -138,6 +138,7 @@ Before running the planner, make sure you have:
 - Access to Amazon Bedrock in `us-east-1`
 - A usable Bedrock inference profile for the configured chat model
 - Valid AWS credentials available in your shell
+- If the client has set up a Bedrock guardrail: the guardrail ID and version number
 
 The current runner uses this model ID:
 
@@ -184,6 +185,35 @@ $env:AWS_PROFILE = "<your-profile>"
 $env:AWS_DEFAULT_REGION = "us-east-1"
 ```
 
+## Configure Bedrock Guardrail
+
+If the client has set up a Bedrock guardrail, configure it directly in `run_planner.py` alongside the model settings:
+
+```python
+MODEL_ID = "us.meta.llama3-3-70b-instruct-v1:0"
+AWS_REGION = "us-east-1"
+
+BEDROCK_GUARDRAIL_ID = "gr-abc123xyz"     # guardrail identifier from AWS console
+BEDROCK_GUARDRAIL_VERSION = "1"           # published version number, or "DRAFT"
+BEDROCK_GUARD_LAST_TURN_ONLY = False      # True to guard only the latest user turn
+```
+
+The same guardrail is automatically applied to every LLM call in the planner flow — both the planner node and the reviewer node use the same shared `ChatBedrockConverse` instance built in `run_planner.py`.
+
+To disable the guardrail, set `BEDROCK_GUARDRAIL_ID = None`.
+
+The startup output will confirm whether guardrails are active:
+
+```text
+Guardrail: gr-abc123xyz (version=1, last_turn_only=False)
+```
+
+or when disabled:
+
+```text
+Guardrail: disabled
+```
+
 ## How To Run
 
 ### Run the default sample ticket
@@ -222,9 +252,10 @@ On success, you should see output similar to:
 
 ```text
 Planner Agent — End-to-End Run
-Ticket  : INFRA-9999
-Input   : ...\data\sessions\INFRA-9999\input.json
-Model   : us.meta.llama3-3-70b-instruct-v1:0
+Ticket    : INFRA-9999
+Input     : ...\data\sessions\INFRA-9999\input.json
+Model     : us.meta.llama3-3-70b-instruct-v1:0
+Guardrail : gr-abc123xyz (version=1, last_turn_only=False)
 
 Running graph ...
 
@@ -232,6 +263,8 @@ STATUS  : APPROVED on attempt 1
 Score   : 88 / 100
 Plan URI: ...\data\sessions\INFRA-9999\plan.json
 ```
+
+When no guardrail is configured, the guardrail line reads `disabled`.
 
 If the reviewer rejects the plan, the graph retries automatically until it is approved or the retry limit is reached.
 

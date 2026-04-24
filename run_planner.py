@@ -46,15 +46,32 @@ from digital_worker.graphs.subgraphs.planning_subgraph import (  # noqa: E402
 )
 
 # ── Configuration ─────────────────────────────────────────────────────────────
-DEFAULT_TICKET = "INFRA-9999"
+DEFAULT_TICKET = "INFRA-1234"
 DATA_DIR = str(_repo_root / "data")
 MODEL_ID = "us.meta.llama3-3-70b-instruct-v1:0"
 AWS_REGION = "us-east-1"
+
+# Set these directly in code when the client wants one shared guardrail
+# applied to all LLM calls made by this runner.
+BEDROCK_GUARDRAIL_ID = None
+BEDROCK_GUARDRAIL_VERSION = "DRAFT"
+BEDROCK_GUARD_LAST_TURN_ONLY = False
 # ─────────────────────────────────────────────────────────────────────────────
 
 
 def _separator(char: str = "─", width: int = 70) -> str:
     return char * width
+
+
+def _build_guardrails_config() -> dict | None:
+    """Return Bedrock guardrail config from code constants if enabled."""
+    if not BEDROCK_GUARDRAIL_ID:
+        return None
+
+    return {
+        "guardrailIdentifier": BEDROCK_GUARDRAIL_ID,
+        "guardrailVersion": BEDROCK_GUARDRAIL_VERSION or "DRAFT",
+    }
 
 
 async def run(ticket_id: str) -> None:
@@ -64,17 +81,31 @@ async def run(ticket_id: str) -> None:
         print("  Create it first or pick a ticket with an existing file.")
         sys.exit(1)
 
+    guardrails = _build_guardrails_config()
+
     print(_separator("═"))
     print(f"  Planner Agent — End-to-End Run")
     print(f"  Ticket  : {ticket_id}")
     print(f"  Input   : {input_path}")
     print(f"  Model   : {MODEL_ID}")
+    print(
+        "  Guardrail: "
+        + (
+            f"{guardrails['guardrailIdentifier']}"
+            f" (version={guardrails['guardrailVersion']}, "
+            f"last_turn_only={BEDROCK_GUARD_LAST_TURN_ONLY})"
+            if guardrails
+            else "disabled"
+        )
+    )
     print(_separator("═"))
 
     # ── Build LLM + graph ────────────────────────────────────────────────────
     llm = ChatBedrockConverse(
         model=MODEL_ID,
         region_name=AWS_REGION,
+        guardrails=guardrails,
+        guard_last_turn_only=BEDROCK_GUARD_LAST_TURN_ONLY,
     )
     graph = build_planning_subgraph(llm=llm, data_dir=DATA_DIR)
 
