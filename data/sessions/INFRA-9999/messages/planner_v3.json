@@ -1,0 +1,95 @@
+{
+  "jira_ticket_id": "INFRA-9999",
+  "title": "Provision VPC with Public and Private Subnets",
+  "steps": [
+    {
+      "id": "step_01",
+      "name": "Create VPC",
+      "resource_type": "aws_vpc",
+      "description": "Create a new AWS VPC in us-east-1 for the payments service.",
+      "dependencies": [],
+      "terraform_hint": "Use terraform-aws-modules/vpc/aws version ~> 5.0"
+    },
+    {
+      "id": "step_02",
+      "name": "Create Public Subnets",
+      "resource_type": "aws_subnet",
+      "description": "Create 2 public subnets in us-east-1a and us-east-1b",
+      "dependencies": [
+        "step_01"
+      ],
+      "terraform_hint": "CIDR blocks: 10.10.1.0/24 and 10.10.2.0/24"
+    },
+    {
+      "id": "step_03",
+      "name": "Create Private Subnets",
+      "resource_type": "aws_subnet",
+      "description": "Create 2 private subnets",
+      "dependencies": [
+        "step_01"
+      ],
+      "terraform_hint": "CIDR blocks: 10.10.10.0/24 and 10.10.20.0/24"
+    },
+    {
+      "id": "step_04",
+      "name": "Create Internet Gateway",
+      "resource_type": "aws_internet_gateway",
+      "description": "Create an Internet Gateway and attach it to the VPC",
+      "dependencies": [
+        "step_01"
+      ],
+      "terraform_hint": "Use the created VPC"
+    },
+    {
+      "id": "step_05",
+      "name": "Create NAT Gateways",
+      "resource_type": "aws_nat_gateway",
+      "description": "Create a NAT Gateway in each public subnet",
+      "dependencies": [
+        "step_02",
+        "step_04"
+      ],
+      "terraform_hint": "Use the created public subnets and Internet Gateway"
+    },
+    {
+      "id": "step_06",
+      "name": "Create Security Groups",
+      "resource_type": "aws_security_group",
+      "description": "Create security groups for public and private subnets",
+      "dependencies": [
+        "step_02",
+        "step_03"
+      ],
+      "terraform_hint": "Allow HTTPS inbound from 0.0.0.0/0 on public subnets and deny all inbound on private subnets"
+    },
+    {
+      "id": "step_07",
+      "name": "Enable VPC Flow Logs",
+      "resource_type": "aws_flow_log",
+      "description": "Enable VPC Flow Logs and ship them to CloudWatch Logs",
+      "dependencies": [
+        "step_01"
+      ],
+      "terraform_hint": "Use the created VPC"
+    },
+    {
+      "id": "step_08",
+      "name": "Tag Resources",
+      "resource_type": "aws_tags",
+      "description": "Tag all resources with Environment=prod, Team=payments, CostCenter=CC-402",
+      "dependencies": [
+        "step_01",
+        "step_02",
+        "step_03",
+        "step_04",
+        "step_05",
+        "step_06",
+        "step_07"
+      ],
+      "terraform_hint": "Use the created resources"
+    }
+  ],
+  "version": 3,
+  "generated_at": "2024-04-25T14:30:00Z",
+  "planner_notes": "Assuming least-privilege IAM and encryption are implemented as per security and compliance requirements."
+}

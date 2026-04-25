@@ -1,0 +1,51 @@
+{
+  "organization": {
+    "name": "acme-corp",
+    "aws_account_id": "123456789012",
+    "default_region": "us-east-2",
+    "environments": ["dev", "qa", "uat", "prod"],
+    "tfe_role": "arn:aws:iam::{account}:role/tfe-role"
+  },
+  "naming_convention": {
+    "pattern": "{org}-{env}-{service}-{resource}",
+    "example": "acme-dev-api-lambda"
+  },
+  "folder_structure": {
+    "description": "L1/L2 module pattern. L1 = reusable module. L2 = consumer/example per environment.",
+    "l1_module": {
+      "path": "terraform/modules/{module_name}",
+      "files": ["versions.tf", "variable.tf", "data.tf", "main.tf", "outputs.tf"],
+      "versions.tf": "terraform required_version + required_providers with configuration_aliases = [aws.target_region]. NO provider blocks.",
+      "variable.tf": "ALL input variables with description, type, default, validation. Use object() for grouped config. Use map(object()) for multi-instance. Required vars have no default.",
+      "data.tf": "Data sources (aws_caller_identity, aws_region, aws_kms_alias, aws_ssm_parameter for core_tags) + locals block for computed values (merged tags, conditional KMS key, etc).",
+      "main.tf": "All resource definitions. Every resource uses provider = aws.target_region. Use dynamic blocks for optional config. Use for_each for map variables. Use local.tags for tags. Use coalesce() and try() for defaults.",
+      "outputs.tf": "Expose full resource objects (not individual attributes) so consumers can access any attribute."
+    },
+    "l2_example": {
+      "path": "terraform/modules/{module_name}/example",
+      "files": ["provider.tf", "variables.tf", "data.tf", "main.tf", "terraform.tfvars", "outputs.tf"],
+      "provider.tf": "terraform block with required_providers. Provider blocks with aliases (aws.region1). assume_role with var.account. configuration_aliases declaration.",
+      "variables.tf": "Minimal — just var.account.",
+      "data.tf": "Runtime lookups: aws_region, aws_caller_identity, aws_kms_alias, aws_ssm_parameter for core_tags. locals for core_tags.",
+      "main.tf": "Module call with source, version, providers = { aws.target_region = aws.region1 }. All required + optional inputs. Supporting resources.",
+      "terraform.tfvars": "Concrete values for variables (account ID, etc).",
+      "outputs.tf": "Surface useful values from L1 module outputs for visibility after terraform apply."
+    }
+  },
+  "provider_config": {
+    "source": "localterraform.com/SSC/aws",
+    "version": ">=5.0.0, <6.0.0",
+    "required_version": ">= 1.9",
+    "l1_alias": "aws.target_region",
+    "l2_alias": "aws.region1"
+  },
+  "org_constants": {
+    "ssm_core_tags_path": "/aft/account-request/custom-fields/core_tags",
+    "kms_alias": "alias/aft/account_kms_cmk",
+    "iam_role_suffix": "tfe-role"
+  },
+  "tagging_policy": {
+    "required_tags": ["Environment", "Team", "CostCenter"],
+    "source": "SSM parameter /aft/account-request/custom-fields/core_tags (core_tags JSON)"
+  }
+}
