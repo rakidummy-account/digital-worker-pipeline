@@ -142,10 +142,27 @@ Before running the planner, make sure you have:
 The current runner uses this model ID:
 
 ```text
-us.meta.llama3-3-70b-instruct-v1:0
+us.anthropic.claude-opus-4-6-v1
 ```
 
 This is an inference-profile-backed Bedrock model ID. A plain on-demand model ID is not sufficient for this setup.
+
+You can override the model at runtime using the `BEDROCK_INFERENCE_PROFILE_ID` environment variable.
+
+### Bedrock Guardrail (optional)
+
+A guardrail is attached to the LLM by default using these values:
+
+| Environment variable       | Default value    | Description                        |
+|----------------------------|------------------|------------------------------------|
+| `BEDROCK_GUARDRAIL_ID`     | `dnnsxv3hu09f`   | Guardrail identifier from Bedrock  |
+| `BEDROCK_GUARDRAIL_VERSION`| `DRAFT`          | Guardrail version to apply         |
+
+To disable the guardrail, set `BEDROCK_GUARDRAIL_ID` to an empty string:
+
+```powershell
+$env:BEDROCK_GUARDRAIL_ID = ""
+```
 
 ## Setup
 
@@ -224,7 +241,7 @@ On success, you should see output similar to:
 Planner Agent — End-to-End Run
 Ticket  : INFRA-9999
 Input   : ...\data\sessions\INFRA-9999\input.json
-Model   : us.meta.llama3-3-70b-instruct-v1:0
+Model   : us.anthropic.claude-opus-4-6-v1
 
 Running graph ...
 
