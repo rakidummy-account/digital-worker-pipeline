@@ -1,7 +1,39 @@
-stt_iac_venv/
-.pytest_cache/
+# ── Python ────────────────────────────────────────────────────────────────────
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
-.venv
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# ── Virtual environments ───────────────────────────────────────────────────────
+venv/
+.venv/
+*venv/
+stt_iac_venv/
+
+# ── Environment / secrets ──────────────────────────────────────────────────────
+.env
+.env.*
+
+# ── Test / coverage ────────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ── IDE ───────────────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Generated session artifacts (plan outputs, codegen output) ─────────────────
+data/sessions/*/plan.json
+data/sessions/*/messages/
+data/sessions/*/generated/

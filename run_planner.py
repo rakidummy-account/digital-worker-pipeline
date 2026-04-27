@@ -69,8 +69,8 @@ DEFAULT_TICKET = "INFRA-9999"
 DATA_DIR = str(_repo_root / "data")
 MODEL_ID = os.environ.get("BEDROCK_INFERENCE_PROFILE_ID", "us.anthropic.claude-opus-4-6-v1")
 AWS_REGION = "us-east-1"
-BEDROCK_GUARDRAIL_ID = os.environ.get("BEDROCK_GUARDRAIL_ID", "dnnsxv3hu09f")
-BEDROCK_GUARDRAIL_VERSION = os.environ.get("BEDROCK_GUARDRAIL_VERSION", "DRAFT")
+# BEDROCK_GUARDRAIL_ID = os.environ.get("BEDROCK_GUARDRAIL_ID", "dnnsxv3hu09f")
+# BEDROCK_GUARDRAIL_VERSION = os.environ.get("BEDROCK_GUARDRAIL_VERSION", "DRAFT")
 # ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -94,15 +94,15 @@ async def run(ticket_id: str, use_mcp: bool = True) -> None:
     print(_separator("="))
 
     # ── Build LLM ────────────────────────────────────────────────────────────
-    guardrails = (
-        {"guardrailIdentifier": BEDROCK_GUARDRAIL_ID, "guardrailVersion": BEDROCK_GUARDRAIL_VERSION}
-        if BEDROCK_GUARDRAIL_ID
-        else None
-    )
+    # guardrails = (
+    #     {"guardrailIdentifier": BEDROCK_GUARDRAIL_ID, "guardrailVersion": BEDROCK_GUARDRAIL_VERSION}
+    #     if BEDROCK_GUARDRAIL_ID
+    #     else None
+    # )
     llm = ChatBedrockConverse(
         model=MODEL_ID,
         region_name=AWS_REGION,
-        guardrails=guardrails,
+        # guardrails=guardrails,
     )
 
     # ── Load MCP tools from gateway (optional) ───────────────────────────────
