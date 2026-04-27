@@ -164,10 +164,12 @@ def build_planner_node(
         # ----------------------------------------------------------------
         planner_input_dict: dict | None = state.get("planner_input")
         if not planner_input_dict:
+            logger.info("Planner node | ticket=%s | loading input from disk", jira_ticket_id)
             raw = _load_input_local(data_dir, jira_ticket_id)
             planner_input = PlannerInput.model_validate(raw)
             planner_input_dict = planner_input.model_dump()
         else:
+            logger.debug("Planner node | ticket=%s | input loaded from state cache", jira_ticket_id)
             planner_input = PlannerInput.model_validate(planner_input_dict)
 
         # ----------------------------------------------------------------
@@ -181,6 +183,12 @@ def build_planner_node(
                 reviewer_feedback = reviewer_output.get("feedback")
             else:
                 reviewer_feedback = getattr(reviewer_output, "feedback", None)
+            logger.info(
+                "Planner node | ticket=%s | incorporating reviewer feedback | score=%s",
+                jira_ticket_id,
+                reviewer_output.get("score") if isinstance(reviewer_output, dict)
+                else getattr(reviewer_output, "score", "?"),
+            )
 
         # ----------------------------------------------------------------
         # 3. Build prompt messages
@@ -206,7 +214,7 @@ def build_planner_node(
         ]
 
         logger.info(
-            "Planner node | ticket=%s | attempt=%d",
+            "Planner node | ticket=%s | attempt=%d | invoking LLM",
             jira_ticket_id,
             retry_count + 1,
         )
@@ -218,6 +226,13 @@ def build_planner_node(
 
         # Stamp version from retry count
         plan = plan.model_copy(update={"version": retry_count + 1})
+
+        logger.info(
+            "Planner node | ticket=%s | plan generated | title=%r | steps=%d",
+            jira_ticket_id,
+            plan.title,
+            len(plan.steps),
+        )
 
         # ----------------------------------------------------------------
         # 5. Persist plan to local filesystem

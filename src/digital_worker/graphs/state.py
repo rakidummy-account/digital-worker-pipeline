@@ -80,6 +80,19 @@ class PlannerGraphState(TypedDict, total=False):
     error : str | None
         Set when the subgraph exhausts all retries without an approved plan.
         The caller (e.g. Orchestrator) should check this field on completion.
+
+    next_action : dict | None
+        Orchestrator decision: {"next_agent": "plan"|"codegen"|"end", "reason": str}.
+        Written by the orchestrator node; consumed by the main graph router.
+
+    codegen_output : dict | None
+        Serialised CodegenOutput from the CodeGen agent after it completes.
+
+    files_created : list[str] | None
+        List of file paths written by the CodeGen agent (relative to data_dir).
+
+    generated_output_dir : str | None
+        Root directory where the CodeGen agent wrote Terraform files.
     """
 
     jira_ticket_id: str
@@ -92,3 +105,11 @@ class PlannerGraphState(TypedDict, total=False):
     todo_list: List[Dict[str, Any]]
     messages: List[BaseMessage]
     error: Optional[str]
+
+    # Orchestrator routing
+    next_action: Optional[Dict[str, Any]]
+
+    # CodeGen outputs
+    codegen_output: Optional[Dict[str, Any]]
+    files_created: Optional[List[str]]
+    generated_output_dir: Optional[str]

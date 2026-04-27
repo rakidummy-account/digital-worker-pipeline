@@ -1,0 +1,48 @@
+{
+  "lambda_function": {
+    "search_raw": "Available Documentation (top matches) for resources in Terraform provider hashicorp/aws version: 6.42.0\n\nEach result includes:\n- providerDocID: tfprovider-compatible identifier\n- Title: Service or resource name\n- Category: Type of document\n- Description: Brief summary of the document\nFor best results, select libraries based on the service_slug match and category of information requested.\n\n---\n\n- providerDocID: 12087004\n- Title: connect_lambda_function_association\n- Category: resources\n- Description: Provides details about a specific Connect Lambda Function Association.\n---\n- providerDocID: 12087491\n- Title: lambda_function\n- Category: resources\n- Description: Manages an AWS Lambda Function.\n---\n- providerDocID: 12087492\n- Title: lambda_function_event_invoke_config\n- Category: resources\n- Description: Manages an AWS Lambda Function Event Invoke Config.\n---\n- providerDocID: 12087493\n- Title: lambda_function_recursion_config\n- Category: resources\n- Description: Manages an AWS Lambda Function Recursion Config.\n---\n- providerDocID: 12087494\n- Title: lambda_function_url\n- Category: resources\n- Description: \n---\n",
+    "details": {
+      "tfprovider-compatible identifier": "ERROR: missing required input: provider_doc_id: required argument \"provider_doc_id\" not found",
+      "12087004": "ERROR: missing required input: provider_doc_id: required argument \"provider_doc_id\" not found",
+      "12087491": "ERROR: missing required input: provider_doc_id: required argument \"provider_doc_id\" not found",
+      "12087492": "ERROR: missing required input: provider_doc_id: required argument \"provider_doc_id\" not found",
+      "12087493": "ERROR: missing required input: provider_doc_id: required argument \"provider_doc_id\" not found",
+      "12087494": "ERROR: missing required input: provider_doc_id: required argument \"provider_doc_id\" not found"
+    }
+  },
+  "lambda_alias": {
+    "search_raw": "Available Documentation (top matches) for resources in Terraform provider hashicorp/aws version: 6.42.0\n\nEach result includes:\n- providerDocID: tfprovider-compatible identifier\n- Title: Service or resource name\n- Category: Type of document\n- Description: Brief summary of the document\nFor best results, select libraries based on the service_slug match and category of information requested.\n\n---\n\n- providerDocID: 12087487\n- Title: lambda_alias\n- Category: resources\n- Description: Manages an AWS Lambda Alias.\n---\n",
+    "details": {
+      "tfprovider-compatible identifier": "ERROR: missing required input: provider_doc_id: required argument \"provider_doc_id\" not found",
+      "12087487": "ERROR: missing required input: provider_doc_id: required argument \"provider_doc_id\" not found"
+    }
+  },
+  "lambda_permission": {
+    "search_raw": "Available Documentation (top matches) for resources in Terraform provider hashicorp/aws version: 6.42.0\n\nEach result includes:\n- providerDocID: tfprovider-compatible identifier\n- Title: Service or resource name\n- Category: Type of document\n- Description: Brief summary of the document\nFor best results, select libraries based on the service_slug match and category of information requested.\n\n---\n\n- providerDocID: 12087498\n- Title: lambda_permission\n- Category: resources\n- Description: Manages an AWS Lambda permission.\n---\n",
+    "details": {
+      "tfprovider-compatible identifier": "ERROR: missing required input: provider_doc_id: required argument \"provider_doc_id\" not found",
+      "12087498": "ERROR: missing required input: provider_doc_id: required argument \"provider_doc_id\" not found"
+    }
+  },
+  "lambda_event_source_mapping": {
+    "search_raw": "Available Documentation (top matches) for resources in Terraform provider hashicorp/aws version: 6.42.0\n\nEach result includes:\n- providerDocID: tfprovider-compatible identifier\n- Title: Service or resource name\n- Category: Type of document\n- Description: Brief summary of the document\nFor best results, select libraries based on the service_slug match and category of information requested.\n\n---\n\n- providerDocID: 12087490\n- Title: lambda_event_source_mapping\n- Category: resources\n- Description: Manages an AWS Lambda Event Source Mapping.\n---\n",
+    "details": {
+      "tfprovider-compatible identifier": "ERROR: missing required input: provider_doc_id: required argument \"provider_doc_id\" not found",
+      "12087490": "ERROR: missing required input: provider_doc_id: required argument \"provider_doc_id\" not found"
+    }
+  },
+  "lambda_function_event_invoke_config": {
+    "search_raw": "Available Documentation (top matches) for resources in Terraform provider hashicorp/aws version: 6.42.0\n\nEach result includes:\n- providerDocID: tfprovider-compatible identifier\n- Title: Service or resource name\n- Category: Type of document\n- Description: Brief summary of the document\nFor best results, select libraries based on the service_slug match and category of information requested.\n\n---\n\n- providerDocID: 12087492\n- Title: lambda_function_event_invoke_config\n- Category: resources\n- Description: Manages an AWS Lambda Function Event Invoke Config.\n---\n",
+    "details": {
+      "tfprovider-compatible identifier": "ERROR: missing required input: provider_doc_id: required argument \"provider_doc_id\" not found",
+      "12087492": "ERROR: missing required input: provider_doc_id: required argument \"provider_doc_id\" not found"
+    }
+  },
+  "lambda_function_recursion_config": {
+    "search_raw": "Available Documentation (top matches) for resources in Terraform provider hashicorp/aws version: 6.42.0\n\nEach result includes:\n- providerDocID: tfprovider-compatible identifier\n- Title: Service or resource name\n- Category: Type of document\n- Description: Brief summary of the document\nFor best results, select libraries based on the service_slug match and category of information requested.\n\n---\n\n- providerDocID: 12087493\n- Title: lambda_function_recursion_config\n- Category: resources\n- Description: Manages an AWS Lambda Function Recursion Config.\n---\n",
+    "details": {
+      "tfprovider-compatible identifier": "ERROR: missing required input: provider_doc_id: required argument \"provider_doc_id\" not found",
+      "12087493": "ERROR: missing required input: provider_doc_id: required argument \"provider_doc_id\" not found"
+    }
+  }
+}
