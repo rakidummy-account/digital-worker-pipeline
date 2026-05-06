@@ -29,7 +29,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
+import boto3
 import pytest
+from moto import mock_aws
 
 from digital_worker.agents.planner.schema import Plan, ReviewerOutput, TerraformPlanStep
 
@@ -38,6 +40,29 @@ from digital_worker.agents.planner.schema import Plan, ReviewerOutput, Terraform
 # ---------------------------------------------------------------------------
 
 TEST_TICKET_ID = "INFRA-9999"
+TEST_S3_BUCKET = "stt-digital-worker-state"
+
+
+SAMPLE_ORG_KNOWLEDGE = {
+    "organization": {
+        "name": "acme-corp",
+        "aws_account_id": "123456789012",
+        "default_region": "us-east-2",
+        "environments": ["dev", "qa", "uat", "prod"],
+        "tfe_role": "arn:aws:iam::{account}:role/tfe-role",
+    },
+    "naming_convention": {
+        "pattern": "{org}-{env}-{service}-{resource}",
+        "example": "acme-dev-api-lambda",
+    },
+    "provider_config": {
+        "source": "localterraform.com/SSC/aws",
+        "version": ">=5.0.0, <6.0.0",
+        "required_version": ">= 1.9",
+        "l1_alias": "aws.target_region",
+        "l2_alias": "aws.region1",
+    },
+}
 
 
 # ---------------------------------------------------------------------------
@@ -233,9 +258,11 @@ def _make_reviewer_approve() -> ReviewerOutput:
 @pytest.fixture(scope="function")
 def local_data_dir(tmp_path: Path) -> str:
     """
-    Create a temporary local data directory seeded with sample input.json.
+    Create a temporary local data directory seeded with sample input.json
+    and org_knowledge.json.
 
     Local layout created:
+        {tmp_path}/org_knowledge.json
         {tmp_path}/sessions/INFRA-9999/input.json
     """
     session_dir = tmp_path / "sessions" / TEST_TICKET_ID
@@ -243,7 +270,53 @@ def local_data_dir(tmp_path: Path) -> str:
     (session_dir / "input.json").write_text(
         json.dumps(SAMPLE_INPUT, indent=2), encoding="utf-8"
     )
+    (tmp_path / "org_knowledge.json").write_text(
+        json.dumps(SAMPLE_ORG_KNOWLEDGE, indent=2), encoding="utf-8"
+    )
     return str(tmp_path)
+
+
+@pytest.fixture(scope="function")
+def s3_client():
+    """
+    Return a moto-mocked boto3 S3 client.
+
+    The mock_aws context manager intercepts all boto3 S3 calls so no real
+    AWS credentials are needed.
+    """
+    with mock_aws():
+        client = boto3.client("s3", region_name="us-east-1")
+        yield client
+
+
+@pytest.fixture(scope="function")
+def s3_bucket(s3_client):
+    """
+    Create a moto-mocked S3 bucket and seed it with sample data.
+
+    Seeded objects:
+        org_knowledge.json                          ← bucket root
+        sessions/INFRA-9999/input.json              ← sample session input
+    """
+    s3_client.create_bucket(Bucket=TEST_S3_BUCKET)
+
+    # Seed org_knowledge.json at bucket root
+    s3_client.put_object(
+        Bucket=TEST_S3_BUCKET,
+        Key="org_knowledge.json",
+        Body=json.dumps(SAMPLE_ORG_KNOWLEDGE, indent=2),
+        ContentType="application/json",
+    )
+
+    # Seed session input.json
+    s3_client.put_object(
+        Bucket=TEST_S3_BUCKET,
+        Key=f"sessions/{TEST_TICKET_ID}/input.json",
+        Body=json.dumps(SAMPLE_INPUT, indent=2),
+        ContentType="application/json",
+    )
+
+    return TEST_S3_BUCKET
 
 
 @pytest.fixture(scope="function")

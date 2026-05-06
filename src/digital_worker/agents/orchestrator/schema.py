@@ -17,12 +17,13 @@ from pydantic import BaseModel, Field
 class NextAction(BaseModel):
     """Orchestrator decision on which agent to invoke next."""
 
-    next_agent: Literal["plan", "codegen", "end"] = Field(
+    next_agent: Literal["plan", "codegen", "validate", "end"] = Field(
         ...,
         description=(
             "Which agent to invoke next: "
             "'plan' = run the planning subgraph, "
             "'codegen' = run the code generation agent, "
+            "'validate' = run the validation agent, "
             "'end' = terminate the workflow."
         ),
     )

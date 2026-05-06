@@ -1,12 +1,12 @@
 """
-Planner Agent — node builders and local-file helpers.
+Planner Agent — node builders and S3 helpers.
 
 Exports
 -------
-build_planner_node(llm, data_dir, tools=None) -> Callable
+build_planner_node(llm, s3_bucket, tools=None) -> Callable
     Returns an async LangGraph node: planner_node(state) -> dict
 
-build_reviewer_node(llm, data_dir) -> Callable
+build_reviewer_node(llm, s3_bucket) -> Callable
     Returns an async LangGraph node: reviewer_node(state) -> dict
 
 Architecture
@@ -19,8 +19,8 @@ Architecture
               └── RetryMiddleware (node-level, transient errors)
               └── ToDoMiddleware  (task tracking)
 
-Local file layout (mirrors the S3 folder structure):
-  {data_dir}/sessions/{jira_ticket_id}/
+S3 key layout:
+  sessions/{jira_ticket_id}/
       input.json                   ← read by planner_node
       plan.json                    ← written by planner_node
       messages/planner_v{n}.json  ← written by planner_node (per version)
@@ -40,9 +40,10 @@ from __future__ import annotations
 
 import json
 import logging
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, List, Optional
 
+import boto3
+from botocore.exceptions import ClientError
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from digital_worker.agents.planner.middleware import RetryMiddleware, ToDoMiddleware
@@ -66,62 +67,80 @@ logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
-# Local file helpers (private)
+# S3 key helpers (private)
 # ---------------------------------------------------------------------------
 
 
-def _local_path_input(data_dir: str, jira_ticket_id: str) -> Path:
-    return Path(data_dir) / "sessions" / jira_ticket_id / "input.json"
+def _s3_key_input(ticket_id: str) -> str:
+    """Return the S3 key for a session's input.json."""
+    return f"sessions/{ticket_id}/input.json"
 
 
-def _local_path_plan(data_dir: str, jira_ticket_id: str) -> Path:
-    return Path(data_dir) / "sessions" / jira_ticket_id / "plan.json"
+def _s3_key_plan(ticket_id: str) -> str:
+    """Return the S3 key for a session's plan.json."""
+    return f"sessions/{ticket_id}/plan.json"
 
 
-def _local_path_messages(data_dir: str, jira_ticket_id: str, version: int) -> Path:
-    return (
-        Path(data_dir) / "sessions" / jira_ticket_id / "messages"
-        / f"planner_v{version}.json"
-    )
+def _s3_key_messages(ticket_id: str, version: int) -> str:
+    """Return the S3 key for a planner message version file."""
+    return f"sessions/{ticket_id}/messages/planner_v{version}.json"
 
 
-def _load_input_local(data_dir: str, jira_ticket_id: str) -> dict:
+def _load_input_s3(s3_client: Any, bucket: str, ticket_id: str) -> dict:
     """
-    Read and parse sessions/{jira_ticket_id}/input.json from the local data dir.
+    Read and parse sessions/{ticket_id}/input.json from S3.
 
     Returns the raw dict (validated as PlannerInput by the caller).
-    Raises FileNotFoundError if the file does not exist.
+    Raises FileNotFoundError if the key does not exist.
     """
-    path = _local_path_input(data_dir, jira_ticket_id)
-    logger.info("Loading input from %s", path)
-    raw: dict = json.loads(path.read_text(encoding="utf-8"))
-    logger.info("Input loaded successfully for ticket %s", jira_ticket_id)
-    return raw
+    key = _s3_key_input(ticket_id)
+    logger.info("Loading input from s3://%s/%s", bucket, key)
+    try:
+        response = s3_client.get_object(Bucket=bucket, Key=key)
+        raw: dict = json.loads(response["Body"].read())
+        logger.info("Input loaded successfully for ticket %s", ticket_id)
+        return raw
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] == "NoSuchKey":
+            raise FileNotFoundError(
+                f"Input file not found: s3://{bucket}/{key}"
+            ) from exc
+        raise
 
 
-def _save_plan_local(data_dir: str, plan: Plan) -> tuple[str, str]:
+def _save_plan_s3(s3_client: Any, bucket: str, plan: Plan) -> tuple[str, str]:
     """
-    Write plan.json and messages/planner_v{version}.json to the local data dir.
+    Write plan.json and messages/planner_v{version}.json to S3.
 
     Returns
     -------
-    (plan_uri, messages_uri) — local file path strings for state storage.
+    (plan_uri, messages_uri) — S3 URI strings for state storage.
     """
-    jira_ticket_id = plan.jira_ticket_id
-    plan_path = _local_path_plan(data_dir, jira_ticket_id)
-    msg_path = _local_path_messages(data_dir, jira_ticket_id, plan.version)
+    ticket_id = plan.jira_ticket_id
+    plan_key = _s3_key_plan(ticket_id)
+    msg_key = _s3_key_messages(ticket_id, plan.version)
 
     plan_json = plan.model_dump_json(indent=2)
 
-    plan_path.parent.mkdir(parents=True, exist_ok=True)
-    logger.info("Saving plan to %s", plan_path)
-    plan_path.write_text(plan_json, encoding="utf-8")
+    logger.info("Saving plan to s3://%s/%s", bucket, plan_key)
+    s3_client.put_object(
+        Bucket=bucket,
+        Key=plan_key,
+        Body=plan_json,
+        ContentType="application/json",
+    )
 
-    msg_path.parent.mkdir(parents=True, exist_ok=True)
-    logger.info("Saving planner messages to %s", msg_path)
-    msg_path.write_text(plan_json, encoding="utf-8")
+    logger.info("Saving planner messages to s3://%s/%s", bucket, msg_key)
+    s3_client.put_object(
+        Bucket=bucket,
+        Key=msg_key,
+        Body=plan_json,
+        ContentType="application/json",
+    )
 
-    return str(plan_path), str(msg_path)
+    plan_uri = f"s3://{bucket}/{plan_key}"
+    msg_uri = f"s3://{bucket}/{msg_key}"
+    return plan_uri, msg_uri
 
 
 # ---------------------------------------------------------------------------
@@ -131,7 +150,7 @@ def _save_plan_local(data_dir: str, plan: Plan) -> tuple[str, str]:
 
 def build_planner_node(
     llm: "BaseChatModel",
-    data_dir: str,
+    s3_bucket: str,
     tools: Optional[List["BaseTool"]] = None,
 ) -> Callable:
     """
@@ -139,15 +158,16 @@ def build_planner_node(
 
     Parameters
     ----------
-    llm      : ChatBedrockConverse (or any BaseChatModel)
-    data_dir : Root directory containing the sessions/ folder tree.
-               e.g. "data"  →  reads  data/sessions/{ticket_id}/input.json
-                             →  writes data/sessions/{ticket_id}/plan.json
-    tools    : optional list of LangChain tools (wired but not called yet)
+    llm       : ChatBedrockConverse (or any BaseChatModel)
+    s3_bucket : Name of the S3 bucket containing sessions/{ticket}/input.json.
+    tools     : optional list of LangChain tools (wired but not called yet)
     """
     # Tools are accepted for future wiring; bind to LLM for tool-calling support
     active_llm = llm.bind_tools(tools) if tools else llm
     structured_llm = active_llm.with_structured_output(Plan)
+
+    # Create S3 client once at build time (thread-safe, reusable)
+    s3_client = boto3.client("s3")
 
     @ToDoMiddleware("planner_node", task_name="Generate Terraform provisioning plan")
     @RetryMiddleware(max_attempts=3, wait_seconds=1.0)
@@ -164,8 +184,8 @@ def build_planner_node(
         # ----------------------------------------------------------------
         planner_input_dict: dict | None = state.get("planner_input")
         if not planner_input_dict:
-            logger.info("Planner node | ticket=%s | loading input from disk", jira_ticket_id)
-            raw = _load_input_local(data_dir, jira_ticket_id)
+            logger.info("Planner node | ticket=%s | loading input from S3", jira_ticket_id)
+            raw = _load_input_s3(s3_client, s3_bucket, jira_ticket_id)
             planner_input = PlannerInput.model_validate(raw)
             planner_input_dict = planner_input.model_dump()
         else:
@@ -235,9 +255,9 @@ def build_planner_node(
         )
 
         # ----------------------------------------------------------------
-        # 5. Persist plan to local filesystem
+        # 5. Persist plan to S3
         # ----------------------------------------------------------------
-        plan_uri, _msg_uri = _save_plan_local(data_dir, plan)
+        plan_uri, _msg_uri = _save_plan_s3(s3_client, s3_bucket, plan)
 
         # Add LLM response to message history (summary only for state efficiency)
         ai_summary = AIMessage(
@@ -264,18 +284,18 @@ def build_planner_node(
 
 def build_reviewer_node(
     llm: "BaseChatModel",
-    data_dir: str,  # noqa: ARG001 — kept for API symmetry with build_planner_node
+    s3_bucket: str,  # noqa: ARG001 — kept for API symmetry with build_planner_node
 ) -> Callable:
     """
     Build and return the `reviewer_node` async callable for LangGraph.
 
     The reviewer reads the plan directly from state (already in memory)
-    so no file I/O occurs here.
+    so no S3 I/O occurs here.
 
     Parameters
     ----------
-    llm      : ChatBedrockConverse (or any BaseChatModel)
-    data_dir : Root data directory (accepted for API symmetry; not used by reviewer)
+    llm       : ChatBedrockConverse (or any BaseChatModel)
+    s3_bucket : S3 bucket name (accepted for API symmetry; not used by reviewer)
     """
     structured_llm = llm.with_structured_output(ReviewerOutput)
 

@@ -3,7 +3,7 @@ Orchestrator Agent — LLM-based routing node.
 
 Exports
 -------
-build_orchestrator_node(llm, data_dir) -> Callable
+build_orchestrator_node(llm, s3_bucket) -> Callable
     Returns an async LangGraph node: orchestrator_node(state) -> dict
 
 Architecture
@@ -41,15 +41,15 @@ logger = logging.getLogger(__name__)
 
 def build_orchestrator_node(
     llm: "BaseChatModel",
-    data_dir: str,  # noqa: ARG001 — accepted for API symmetry; not used here
+    s3_bucket: str,  # noqa: ARG001 — accepted for API symmetry; not used here
 ) -> Callable:
     """
     Build and return the `orchestrator_node` async callable for LangGraph.
 
     Parameters
     ----------
-    llm      : BaseChatModel (e.g. ChatBedrockConverse)
-    data_dir : Root data directory (accepted for API symmetry; not used)
+    llm       : BaseChatModel (e.g. ChatBedrockConverse)
+    s3_bucket : S3 bucket name (accepted for API symmetry; not used)
     """
     structured_llm = llm.with_structured_output(NextAction)
 
@@ -67,6 +67,7 @@ def build_orchestrator_node(
         reviewer_output = state.get("reviewer_output") or {}
         error = state.get("error")
         codegen_output = state.get("codegen_output")
+        validation_output = state.get("validation_output")
 
         if error:
             plan_status = "failed"
@@ -78,12 +79,19 @@ def build_orchestrator_node(
             plan_status = "not_started"
 
         codegen_status = "completed" if codegen_output else "not_started"
+
+        if validation_output:
+            validation_status = "passed" if validation_output.get("passed") else "failed"
+        else:
+            validation_status = "not_started"
+
         error_str = error or "none"
 
         system_content = build_orchestrator_prompt(
             jira_ticket_id=jira_ticket_id,
             plan_status=plan_status,
             codegen_status=codegen_status,
+            validation_status=validation_status,
             error=error_str,
         )
         messages = [
@@ -91,16 +99,18 @@ def build_orchestrator_node(
             HumanMessage(
                 content=(
                     f"Determine the next action for ticket {jira_ticket_id}. "
-                    f"Plan status: {plan_status}. Codegen status: {codegen_status}."
+                    f"Plan status: {plan_status}. Codegen status: {codegen_status}. "
+                    f"Validation status: {validation_status}."
                 )
             ),
         ]
 
         logger.info(
-            "Orchestrator node | ticket=%s | plan_status=%s | codegen_status=%s",
+            "Orchestrator node | ticket=%s | plan_status=%s | codegen_status=%s | validation_status=%s",
             jira_ticket_id,
             plan_status,
             codegen_status,
+            validation_status,
         )
 
         next_action: NextAction | None = await structured_llm.ainvoke(messages)
@@ -113,8 +123,12 @@ def build_orchestrator_node(
                 "applying deterministic fallback routing",
                 jira_ticket_id,
             )
-            if codegen_status == "completed":
-                agent, reason = "end", "CodeGen completed — workflow done."
+            if validation_status == "passed":
+                agent, reason = "end", "Validation passed — workflow done."
+            elif codegen_status == "completed" and validation_status == "not_started":
+                agent, reason = "validate", "CodeGen completed — starting Validation."
+            elif validation_status == "failed":
+                agent, reason = "end", "Validation failed — aborting workflow."
             elif plan_status == "failed":
                 agent, reason = "end", "Plan failed — aborting workflow."
             elif plan_status == "approved" and codegen_status == "not_started":

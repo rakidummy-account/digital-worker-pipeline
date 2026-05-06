@@ -1,0 +1,8 @@
+{
+  "credentialProviderConfigurations": [
+    {
+      "credentialProviderType": "OAUTH2",
+      "credentialProviderName": "jira-oauth-custom"
+    }
+  ]
+}

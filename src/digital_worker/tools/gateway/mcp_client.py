@@ -13,7 +13,7 @@ Usage
     # tools is a list of LangChain BaseTool instances
 
     # Pass to CodeGen agent
-    codegen_node = build_codegen_node(llm=llm, data_dir=data_dir, tools=tools)
+    codegen_node = build_codegen_node(llm=llm, s3_bucket=s3_bucket, tools=tools)
 
 Architecture
 ------------

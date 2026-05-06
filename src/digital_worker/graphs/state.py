@@ -88,11 +88,21 @@ class PlannerGraphState(TypedDict, total=False):
     codegen_output : dict | None
         Serialised CodegenOutput from the CodeGen agent after it completes.
 
+    codegen_version : int
+        Version counter for generated code. Starts at 0, incremented each time
+        the CodeGen agent runs. Each version writes to a separate S3 prefix:
+        sessions/{ticket_id}/generated/v{codegen_version}/
+
     files_created : list[str] | None
-        List of file paths written by the CodeGen agent (relative to data_dir).
+        List of file paths written by the CodeGen agent (relative S3 keys).
 
     generated_output_dir : str | None
         Root directory where the CodeGen agent wrote Terraform files.
+
+    validation_output : dict | None
+        Serialised ValidationOutput from the Validation agent.
+        Contains: passed, error_count, errors, patches_applied, s3_uri.
+        None before the first validation run.
     """
 
     jira_ticket_id: str
@@ -111,5 +121,9 @@ class PlannerGraphState(TypedDict, total=False):
 
     # CodeGen outputs
     codegen_output: Optional[Dict[str, Any]]
+    codegen_version: int
     files_created: Optional[List[str]]
     generated_output_dir: Optional[str]
+
+    # Validation outputs
+    validation_output: Optional[Dict[str, Any]]

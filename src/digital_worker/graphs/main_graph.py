@@ -52,7 +52,7 @@ Usage
     # mcp_tools = await build_mcp_tools()
     mcp_tools = []
 
-    graph = build_main_graph(llm=llm, data_dir="data", codegen_tools=mcp_tools)
+    graph = build_main_graph(llm=llm, s3_bucket="stt-digital-worker-state", codegen_tools=mcp_tools)
 
     result = await graph.ainvoke({
         "jira_ticket_id": "INFRA-1234",
@@ -72,6 +72,7 @@ from langgraph.graph import END, START, StateGraph
 
 from digital_worker.agents.codegen.agent import build_codegen_node
 from digital_worker.agents.orchestrator.agent import build_orchestrator_node
+from digital_worker.agents.validation.agent import build_validation_node
 from digital_worker.graphs.state import PlannerGraphState
 from digital_worker.graphs.subgraphs.planning_subgraph import build_planning_subgraph
 
@@ -81,6 +82,7 @@ logger = logging.getLogger(__name__)
 NODE_ORCHESTRATOR = "orchestrator_node"
 NODE_PLANNING = "planning_subgraph"
 NODE_CODEGEN = "codegen_node"
+NODE_VALIDATION = "validation_node"
 
 
 # ---------------------------------------------------------------------------
@@ -90,7 +92,7 @@ NODE_CODEGEN = "codegen_node"
 
 def _route_after_orchestrator(
     state: PlannerGraphState,
-) -> Literal["planning_subgraph", "codegen_node", "__end__"]:
+) -> Literal["planning_subgraph", "codegen_node", "validation_node", "__end__"]:
     """
     Conditional edge from orchestrator_node.
 
@@ -101,6 +103,7 @@ def _route_after_orchestrator(
     -------
     "planning_subgraph" : if next_agent == "plan"
     "codegen_node"      : if next_agent == "codegen"
+    "validation_node"   : if next_agent == "validate"
     "__end__"           : if next_agent == "end" or next_action is missing
     """
     next_action: dict | None = state.get("next_action")
@@ -121,6 +124,8 @@ def _route_after_orchestrator(
         return NODE_PLANNING  # type: ignore[return-value]
     if next_agent == "codegen":
         return NODE_CODEGEN  # type: ignore[return-value]
+    if next_agent == "validate":
+        return NODE_VALIDATION  # type: ignore[return-value]
 
     return END  # type: ignore[return-value]
 
@@ -132,7 +137,7 @@ def _route_after_orchestrator(
 
 def build_main_graph(
     llm: Any,
-    data_dir: str,
+    s3_bucket: str,
     codegen_tools: list | None = None,
     checkpointer: Any | None = None,
 ) -> Any:
@@ -142,9 +147,8 @@ def build_main_graph(
     Parameters
     ----------
     llm           : BaseChatModel (e.g. ChatBedrockConverse)
-    data_dir      : Root directory containing sessions/ and org_knowledge.json.
-    codegen_tools : Optional list of additional tools for the CodeGen agent
-                    (e.g. MCP tools loaded from digital_worker.tools.gateway).
+    s3_bucket     : Name of the S3 bucket containing all artifacts.
+    codegen_tools : Optional list of additional tools for the CodeGen agent.
     checkpointer  : Optional LangGraph checkpointer for persistence.
 
     Returns
@@ -153,13 +157,13 @@ def build_main_graph(
     """
     # Build individual node callables
     logger.info("Main graph | building nodes ...")
-    orchestrator_node = build_orchestrator_node(llm=llm, data_dir=data_dir)
+    orchestrator_node = build_orchestrator_node(llm=llm, s3_bucket=s3_bucket)
     logger.info("Main graph | node ready: %s", NODE_ORCHESTRATOR)
-    planning_subgraph = build_planning_subgraph(llm=llm, data_dir=data_dir)
+    planning_subgraph = build_planning_subgraph(llm=llm, s3_bucket=s3_bucket)
     logger.info("Main graph | node ready: %s", NODE_PLANNING)
     codegen_node = build_codegen_node(
         llm=llm,
-        data_dir=data_dir,
+        s3_bucket=s3_bucket,
         tools=codegen_tools,
     )
     logger.info(
@@ -167,6 +171,8 @@ def build_main_graph(
         NODE_CODEGEN,
         len(codegen_tools) if codegen_tools else 0,
     )
+    validation_node = build_validation_node(llm=llm, s3_bucket=s3_bucket)
+    logger.info("Main graph | node ready: %s", NODE_VALIDATION)
 
     # ----------------------------------------------------------------
     # Wire the StateGraph
@@ -176,6 +182,7 @@ def build_main_graph(
     graph_builder.add_node(NODE_ORCHESTRATOR, orchestrator_node)
     graph_builder.add_node(NODE_PLANNING, planning_subgraph)
     graph_builder.add_node(NODE_CODEGEN, codegen_node)
+    graph_builder.add_node(NODE_VALIDATION, validation_node)
 
     # Entry point: always start at orchestrator
     graph_builder.add_edge(START, NODE_ORCHESTRATOR)
@@ -187,6 +194,7 @@ def build_main_graph(
         {
             NODE_PLANNING: NODE_PLANNING,
             NODE_CODEGEN: NODE_CODEGEN,
+            NODE_VALIDATION: NODE_VALIDATION,
             END: END,
         },
     )
@@ -194,8 +202,11 @@ def build_main_graph(
     # After planning, return to orchestrator to decide next step
     graph_builder.add_edge(NODE_PLANNING, NODE_ORCHESTRATOR)
 
-    # After codegen, return to orchestrator (which will route to END)
+    # After codegen, return to orchestrator (which will route to validate)
     graph_builder.add_edge(NODE_CODEGEN, NODE_ORCHESTRATOR)
+
+    # After validation, return to orchestrator (which will route to end)
+    graph_builder.add_edge(NODE_VALIDATION, NODE_ORCHESTRATOR)
 
     # Compile
     compile_kwargs: dict[str, Any] = {}

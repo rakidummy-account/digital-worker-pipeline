@@ -1,5 +1,5 @@
 """
-End-to-end runner for the full Digital Worker pipeline (local file mode).
+End-to-end runner for the full Digital Worker pipeline.
 
 Usage
 -----
@@ -10,12 +10,13 @@ Usage
 
 What it does
 ------------
-1. Reads  data/sessions/{ticket_id}/input.json
+1. Reads  s3://{bucket}/sessions/{ticket_id}/input.json
 2. Runs orchestrator → planner_node → reviewer_node (planning loop)
 3. On plan approval: orchestrator routes to codegen_node
-4. CodeGen agent writes Terraform L1/L2 files to:
-       data/sessions/{ticket_id}/generated/terraform/modules/...
-5. Prints approved plan, reviewer score, generated file list
+4. CodeGen agent writes Terraform L1/L2 files to S3
+5. Validation agent validates and fixes code across versions
+6. Pushes all versions to GitHub as releases
+7. Prints approved plan, reviewer score, generated file list
 
 AWS note
 --------
@@ -66,7 +67,7 @@ logging.getLogger("boto3").setLevel(logging.WARNING)
 logging.getLogger("urllib3").setLevel(logging.WARNING)
 # ── Configuration ─────────────────────────────────────────────────────────────
 DEFAULT_TICKET = "INFRA-9999"
-DATA_DIR = str(_repo_root / "data")
+S3_STATE_BUCKET = os.environ.get("S3_STATE_BUCKET", "digital-worker-data-365202715966")
 MODEL_ID = os.environ.get("BEDROCK_INFERENCE_PROFILE_ID", "us.anthropic.claude-opus-4-6-v1")
 AWS_REGION = "us-east-1"
 # BEDROCK_GUARDRAIL_ID = os.environ.get("BEDROCK_GUARDRAIL_ID", "dnnsxv3hu09f")
@@ -79,16 +80,13 @@ def _separator(char: str = "-", width: int = 70) -> str:
 
 
 async def run(ticket_id: str, use_mcp: bool = True) -> None:
-    input_path = Path(DATA_DIR) / "sessions" / ticket_id / "input.json"
-    if not input_path.exists():
-        print(f"[ERROR] input.json not found at: {input_path}")
-        print("  Create it first or pick a ticket with an existing file.")
-        sys.exit(1)
+    input_uri = f"s3://{S3_STATE_BUCKET}/sessions/{ticket_id}/input.json"
 
     print(_separator("="))
     print(f"  Digital Worker — End-to-End Run")
     print(f"  Ticket  : {ticket_id}")
-    print(f"  Input   : {input_path}")
+    print(f"  Input   : {input_uri}")
+    print(f"  Bucket  : {S3_STATE_BUCKET}")
     print(f"  Model   : {MODEL_ID}")
     print(f"  MCP     : {'enabled' if use_mcp else 'disabled'}")
     print(_separator("="))
@@ -126,14 +124,15 @@ async def run(ticket_id: str, use_mcp: bool = True) -> None:
     # ── Build main graph ─────────────────────────────────────────────────────
     graph = build_main_graph(
         llm=llm,
-        data_dir=DATA_DIR,
+        s3_bucket=S3_STATE_BUCKET,
         codegen_tools=codegen_tools,
     )
 
     initial_state = {
         "jira_ticket_id": ticket_id,
-        "input_uri": str(input_path),
+        "input_uri": input_uri,
         "retry_count": 0,
+        "codegen_version": 0,
         "todo_list": [],
         "messages": [],
     }
@@ -208,6 +207,32 @@ async def run(ticket_id: str, use_mcp: bool = True) -> None:
         print(_separator())
         print(f"\n  Final orchestrator decision: next_agent={next_action.get('next_agent')}")
         print(f"  Reason: {next_action.get('reason')}")
+
+    # ── Push to GitHub ───────────────────────────────────────────────────────
+    validation_output = result.get("validation_output")
+    if codegen_output and os.environ.get("GITHUB_TOKEN"):
+        print(_separator())
+        print("\n  Pushing to GitHub ...")
+        try:
+            from digital_worker.tools.github_push import push_to_github  # noqa: PLC0415
+
+            github_result = push_to_github(
+                s3_bucket=S3_STATE_BUCKET,
+                ticket_id=ticket_id,
+            )
+            val_status = "PASSED" if validation_output and validation_output.get("passed") else "FAILED"
+            print(f"  GitHub push: DONE")
+            print(f"  Branch     : {github_result['branch']}")
+            print(f"  Releases   : {len(github_result['releases'])}")
+            for r in github_result["releases"]:
+                print(f"    {r['tag']} -> {r['url']}")
+            print(f"  Validation : {val_status}")
+            print(f"  Repo URL   : {github_result['repo_url']}")
+        except Exception as exc:
+            print(f"  GitHub push FAILED: {exc}")
+    elif not os.environ.get("GITHUB_TOKEN"):
+        print(_separator())
+        print("\n  GitHub push: SKIPPED (GITHUB_TOKEN not set)")
 
     print(_separator("="))
     print()

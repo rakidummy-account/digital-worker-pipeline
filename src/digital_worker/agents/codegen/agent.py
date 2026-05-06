@@ -3,7 +3,7 @@ CodeGen Agent — LangGraph node builder using create_react_agent.
 
 Exports
 -------
-build_codegen_node(llm, data_dir, tools=None) -> Callable
+build_codegen_node(llm, s3_bucket, tools=None) -> Callable
     Returns an async LangGraph node: codegen_node(state) -> dict
 
 Architecture
@@ -14,17 +14,17 @@ ReAct agent.  This is fully compatible with the AgentCore runtime — AgentCore'
 
 The codegen_node:
   1. Receives the approved plan from state (plan.json path and plan dict)
-  2. Builds file-system tools scoped to the current ticket's session directory
-  3. Combines file tools + optional MCP tools (from gateway/) into one tool list
+  2. Builds S3-backed tools scoped to the current ticket's session prefix
+  3. Combines S3 tools + optional MCP tools (from gateway/) into one tool list
   4. Runs the ReAct agent which calls tools in a loop until done
   5. Returns a state patch with codegen_output, files_created, generated_output_dir
 
 Tool types passed to the agent:
-  File tools (from tools.py)  : retrieve_org_knowledge, retrieve_plan_json,
-                                create_folder, write_file, list_generated_files,
-                                read_file, list_folder
-  MCP tools (from gateway/)   : search_providers, get_provider_details
-                                (optional — agent works without them gracefully)
+  S3 tools (from tools.py)  : retrieve_org_knowledge, retrieve_plan_json,
+                              create_folder, write_file, list_generated_files,
+                              read_file, list_folder
+  MCP tools (from gateway/) : search_providers, get_provider_details
+                              (optional — agent works without them gracefully)
 
 State keys read:
   jira_ticket_id, plan_uri, plan
@@ -36,9 +36,9 @@ State keys written:
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, List, Optional
 
+import boto3
 from langchain_core.messages import AIMessage, HumanMessage
 
 from digital_worker.agents.codegen.middleware import RetryMiddleware, ToDoMiddleware
@@ -58,7 +58,7 @@ logger = logging.getLogger(__name__)
 
 def build_codegen_node(
     llm: "BaseChatModel",
-    data_dir: str,
+    s3_bucket: str,
     tools: Optional[List["BaseTool"]] = None,
 ) -> Callable:
     """
@@ -66,34 +66,33 @@ def build_codegen_node(
 
     Parameters
     ----------
-    llm      : BaseChatModel (e.g. ChatBedrockConverse)
-    data_dir : Root directory containing the sessions/ folder tree.
-               Terraform files are written to:
-               {data_dir}/sessions/{ticket_id}/generated/
-    tools    : Optional list of additional tools (e.g. MCP tools from gateway/).
-               These are appended to the file-system tools built per-ticket.
+    llm       : BaseChatModel (e.g. ChatBedrockConverse)
+    s3_bucket : Name of the S3 bucket containing all artifacts.
+    tools     : Optional list of additional tools (e.g. MCP tools from gateway/).
     """
     mcp_tools: List[Any] = tools or []
+    s3_client = boto3.client("s3")
 
     @ToDoMiddleware("codegen_node", task_name="Generate Terraform L1/L2 module")
     @RetryMiddleware(max_attempts=2, wait_seconds=2.0)
     async def codegen_node(state: dict) -> dict:
         """
-        CodeGen node: builds the ReAct agent with scoped file tools + MCP tools,
+        CodeGen node: builds the ReAct agent with scoped S3 tools + MCP tools,
         invokes it to generate Terraform files, and returns a state patch.
         """
         from langgraph.prebuilt import create_react_agent  # noqa: PLC0415
 
         jira_ticket_id: str = state["jira_ticket_id"]
-        output_base_dir = str(
-            Path(data_dir) / "sessions" / jira_ticket_id / "generated"
-        )
+        codegen_version: int = state.get("codegen_version", 0)
+        generated_prefix = f"sessions/{jira_ticket_id}/generated/v{codegen_version}/"
+        generated_output_dir = f"s3://{s3_bucket}/{generated_prefix}"
 
-        # Build per-ticket file tools — inject plan from state so retrieve_plan_json
-        # reads directly from memory instead of disk.
+        # Build per-ticket S3 tools — inject plan from state so retrieve_plan_json
+        # reads directly from memory instead of S3.
         file_tools = build_codegen_tools(
-            data_dir=data_dir,
+            s3_bucket=s3_bucket,
             ticket_id=jira_ticket_id,
+            version=codegen_version,
             plan=state.get("plan"),
         )
 
@@ -137,13 +136,16 @@ def build_codegen_node(
                 final_ai_content = msg.content
                 break
 
-        # Collect the list of generated files from the output directory
-        base = Path(output_base_dir)
+        # Collect the list of generated files from S3
         files_created: List[str] = []
-        if base.exists():
-            files_created = sorted(
-                str(p.relative_to(base)) for p in base.rglob("*") if p.is_file()
-            )
+        paginator = s3_client.get_paginator("list_objects_v2")
+        pages = paginator.paginate(Bucket=s3_bucket, Prefix=generated_prefix)
+        for page in pages:
+            for obj in page.get("Contents", []):
+                relative_key = obj["Key"][len(generated_prefix):]
+                if relative_key:
+                    files_created.append(relative_key)
+        files_created.sort()
 
         logger.info(
             "CodeGen node | ticket=%s | files_created=%d",
@@ -153,14 +155,14 @@ def build_codegen_node(
 
         codegen_output = CodegenOutput(
             files_created=files_created,
-            generated_output_dir=output_base_dir,
+            generated_output_dir=generated_output_dir,
             summary=final_ai_content[:500] if final_ai_content else None,
         )
 
         ai_summary = AIMessage(
             content=(
                 f"[CodeGen] Generated {len(files_created)} Terraform files "
-                f"in {output_base_dir}. Files: {files_created}"
+                f"in {generated_output_dir}. Files: {files_created}"
             )
         )
 
@@ -168,8 +170,9 @@ def build_codegen_node(
 
         return {
             "codegen_output": codegen_output.model_dump(mode="json"),
+            "codegen_version": codegen_version + 1,
             "files_created": files_created,
-            "generated_output_dir": output_base_dir,
+            "generated_output_dir": generated_output_dir,
             "messages": existing_messages + [ai_summary],
         }
 

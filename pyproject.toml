@@ -38,6 +38,9 @@ dev = [
     # AWS mocking (in-process, no Docker)
     "moto[s3]>=5.0",
 
+    # Property-based testing
+    "hypothesis>=6.0",
+
     # Linting
     "ruff==0.4.10",
 ]

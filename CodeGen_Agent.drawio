@@ -1,0 +1,198 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36">
+  <diagram name="Page-1" id="codegen-agent-v1">
+    <mxGraphModel dx="2580" dy="403" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ═══════════════════ 1. INPUT LAYER ═══════════════════ -->
+        <mxCell id="cg-1" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;startSize=30;" value="1. INPUT LAYER" vertex="1">
+          <mxGeometry height="400" width="200" x="480" y="1630" as="geometry" />
+        </mxCell>
+        <mxCell id="cg-2" parent="cg-1" style="verticalLabelPosition=bottom;html=1;verticalAlign=top;align=center;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloud;fillColor=#666666;strokeColor=none;" value="&lt;b&gt;Planner Agent&lt;/b&gt;" vertex="1">
+          <mxGeometry height="50" width="50" x="75" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="cg-3" parent="cg-1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;arcSize=10;" value="&lt;b&gt;Orchestrator Agent&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;Passes approved plan to CodeGen&lt;/font&gt;" vertex="1">
+          <mxGeometry height="60" width="140" x="30" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="cg-4" parent="cg-3" style="shape=mxgraph.aws4.gear;fillColor=#666666;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="15" width="15" x="5" y="5" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════ 2. CODEGEN AGENT ═══════════════════ -->
+        <mxCell id="cg-5" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#01579b;fontStyle=1;startSize=30;" value="2. CODEGEN AGENT (LangGraph ReAct)" vertex="1">
+          <mxGeometry height="400" width="440" x="720" y="1630" as="geometry" />
+        </mxCell>
+        <!-- CodeGen ReAct Node -->
+        <mxCell id="cg-6" parent="cg-5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#01579b;align=left;spacingLeft=35;" value="&lt;b&gt;CodeGen Node (ReAct Agent)&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;• Load plan.json from S3&lt;br/&gt;• Retrieve org knowledge from S3&lt;br/&gt;• Fetch Confluence compliance standards&lt;br/&gt;• Fetch MCP provider documentation&lt;br/&gt;• Generate L1 module (5 .tf files)&lt;br/&gt;• Generate L2 example (6 .tf files)&lt;br/&gt;• Self-review all 11 files (step 10)&lt;br/&gt;• Write artifacts back to S3&lt;/font&gt;" vertex="1">
+          <mxGeometry height="170" width="195" x="20" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="cg-7" parent="cg-6" style="shape=mxgraph.aws4.brain;fillColor=#01579b;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="20" width="20" x="8" y="8" as="geometry" />
+        </mxCell>
+        <!-- Middleware Stack -->
+        <mxCell id="cg-8" parent="cg-5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e3f2fd;strokeColor=#01579b;align=left;spacingLeft=10;fontStyle=0;" value="&lt;b&gt;Middleware Stack&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;⬛ ToDoMiddleware — task progress tracking&lt;br/&gt;🔁 RetryMiddleware — max 2 retries, 2s delay&lt;/font&gt;" vertex="1">
+          <mxGeometry height="65" width="205" x="225" y="50" as="geometry" />
+        </mxCell>
+        <!-- State Keys -->
+        <mxCell id="cg-9" parent="cg-5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0f4ff;strokeColor=#01579b;align=left;spacingLeft=10;fontStyle=0;" value="&lt;b&gt;State Keys&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;Reads: jira_ticket_id, plan_uri, plan&lt;br/&gt;Writes: codegen_output, files_created,&lt;br/&gt;generated_output_dir, messages&lt;/font&gt;" vertex="1">
+          <mxGeometry height="70" width="205" x="225" y="130" as="geometry" />
+        </mxCell>
+        <!-- L1/L2 Pattern -->
+        <mxCell id="cg-10" parent="cg-5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0f4ff;strokeColor=#01579b;align=left;spacingLeft=10;fontStyle=0;" value="&lt;b&gt;L1/L2 Module Pattern&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;L1: modules/{name}/ — reusable (5 files)&lt;br/&gt;L2: modules/{name}/example/ — concrete (6 files)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="60" width="205" x="225" y="215" as="geometry" />
+        </mxCell>
+        <!-- Bottom note -->
+        <mxCell id="cg-11n" parent="cg-5" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontColor=#01579b;fontStyle=2" value="🧠 Single ReAct loop — no external reviewer; self-review baked into step 10" vertex="1">
+          <mxGeometry height="30" width="410" x="15" y="350" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════ 3. EXTERNAL TOOLS LAYER ═══════════════════ -->
+        <mxCell id="cg-tl" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#fff9c4;strokeColor=#fbc02d;fontStyle=1;startSize=30;" value="3. EXTERNAL TOOLS LAYER" vertex="1">
+          <mxGeometry height="410" width="300" x="800" y="1220" as="geometry" />
+        </mxCell>
+        <!-- Tool 1: Org Knowledge Retrieval -->
+        <mxCell id="cg-t1" parent="cg-tl" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#fbc02d;align=left;spacingLeft=30;" value="&lt;b&gt;Org Knowledge Retrieval&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;Account ID, region, naming standards&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="260" x="20" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="cg-t1g" parent="cg-t1" style="shape=mxgraph.aws4.gear;fillColor=#fbc02d;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="15" width="15" x="5" y="5" as="geometry" />
+        </mxCell>
+        <!-- Tool 2: Plan Retrieval -->
+        <mxCell id="cg-t2" parent="cg-tl" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#fbc02d;align=left;spacingLeft=30;" value="&lt;b&gt;Plan Retrieval Tool&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;Reads approved plan.json from S3&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="260" x="20" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="cg-t2g" parent="cg-t2" style="shape=mxgraph.aws4.gear;fillColor=#fbc02d;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="15" width="15" x="5" y="5" as="geometry" />
+        </mxCell>
+        <!-- Tool 3: File System Tools -->
+        <mxCell id="cg-t3" parent="cg-tl" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#fbc02d;align=left;spacingLeft=30;" value="&lt;b&gt;File System Tools&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;create_folder, write_file, read_file, list_files&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="260" x="20" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="cg-t3g" parent="cg-t3" style="shape=mxgraph.aws4.gear;fillColor=#fbc02d;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="15" width="15" x="5" y="5" as="geometry" />
+        </mxCell>
+        <!-- Tool 4: MCP Provider Docs -->
+        <mxCell id="cg-t4" parent="cg-tl" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#fbc02d;align=left;spacingLeft=30;" value="&lt;b&gt;MCP Provider Docs (optional)&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;search_providers, get_provider_details&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="260" x="20" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="cg-t4g" parent="cg-t4" style="shape=mxgraph.aws4.gear;fillColor=#fbc02d;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="15" width="15" x="5" y="5" as="geometry" />
+        </mxCell>
+        <!-- Tool 5: Confluence Retrieval -->
+        <mxCell id="cg-t5" parent="cg-tl" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#fbc02d;align=left;spacingLeft=30;" value="&lt;b&gt;Confluence Retrieval Tool&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;Compliance policies &amp; architecture standards&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="260" x="20" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="cg-t5g" parent="cg-t5" style="shape=mxgraph.aws4.gear;fillColor=#fbc02d;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="15" width="15" x="5" y="5" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════ 4. S3 ARTIFACT STORAGE ═══════════════════ -->
+        <mxCell id="cg-s3" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#e8f5e9;strokeColor=#2e7d32;fontStyle=1;startSize=30;" value="4. S3 ARTIFACT STORAGE" vertex="1">
+          <mxGeometry height="260" width="440" x="720" y="2070" as="geometry" />
+        </mxCell>
+        <!-- Inputs box -->
+        <mxCell id="cg-s3-in" parent="cg-s3" style="shape=module;align=left;spacingLeft=40;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2e7d32;" value="&lt;b&gt;Inputs (read)&lt;/b&gt;&lt;br/&gt;📄 data/org_knowledge.json&lt;br/&gt;📄 sessions/{jira_ticket_id}/plan.json" vertex="1">
+          <mxGeometry height="80" width="190" x="20" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="cg-s3-ins" parent="cg-s3-in" style="shape=mxgraph.aws4.s3_bucket;fillColor=#2e7d32;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="10" y="10" as="geometry" />
+        </mxCell>
+        <!-- Outputs box -->
+        <mxCell id="cg-s3-out" parent="cg-s3" style="shape=module;align=left;spacingLeft=40;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2e7d32;" value="&lt;b&gt;Outputs (write) — 11 Terraform files&lt;/b&gt;&lt;br/&gt;📁 sessions/{id}/generated/terraform/modules/{name}/&lt;br/&gt;&nbsp;&nbsp;L1: versions.tf  variable.tf  data.tf  main.tf  outputs.tf&lt;br/&gt;📁 .../example/&lt;br/&gt;&nbsp;&nbsp;L2: provider.tf  variables.tf  data.tf  main.tf  tfvars  outputs.tf" vertex="1">
+          <mxGeometry height="130" width="215" x="220" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="cg-s3-outs" parent="cg-s3-out" style="shape=mxgraph.aws4.s3_bucket;fillColor=#2e7d32;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="10" y="10" as="geometry" />
+        </mxCell>
+        <!-- Future note -->
+        <mxCell id="cg-s3-note" parent="cg-s3" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;" value="&lt;font style=&#39;font-size: 10px&#39;&gt;⚠️ Future implementation — currently uses local filesystem path; full S3 migration planned&lt;/font&gt;" vertex="1">
+          <mxGeometry height="30" width="400" x="20" y="210" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════ 5. DOWNSTREAM CONSUMER ═══════════════════ -->
+        <mxCell id="cg-ds" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#7b1fa2;fontStyle=1;startSize=30;" value="5. DOWNSTREAM CONSUMER" vertex="1">
+          <mxGeometry height="400" width="220" x="1210" y="1630" as="geometry" />
+        </mxCell>
+        <mxCell id="cg-ds-va" parent="cg-ds" style="verticalLabelPosition=bottom;html=1;verticalAlign=top;align=center;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloud;fillColor=#7b1fa2;strokeColor=none;" value="&lt;b&gt;Validation Agent&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="60" x="80" y="150" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════ ARROWS ═══════════════════ -->
+
+        <!-- Arrow 1: Planner Agent icon → Orchestrator (same swimlane) -->
+        <mxCell id="cg-e1" edge="1" parent="1" source="cg-2" target="cg-3" style="endArrow=classic;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;rounded=0;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry" />
+        </mxCell>
+
+        <!-- Arrow 2: Orchestrator → CodeGen Node -->
+        <mxCell id="cg-e2" edge="1" parent="1" source="cg-3" target="cg-6" style="endArrow=classic;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;rounded=0;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <Array as="points">
+              <mxPoint x="700" y="1860" />
+              <mxPoint x="700" y="1745" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Arrow 3: CodeGen Node ↔ Tools (bidirectional dashed — Tool Context Retrieval) -->
+        <mxCell id="cg-e3" edge="1" parent="1" source="cg-6" target="cg-t2" style="endArrow=classic;startArrow=classic;html=1;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;rounded=0;" value="Tool Context Retrieval">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <Array as="points">
+              <mxPoint x="1060" y="1745" />
+              <mxPoint x="1060" y="1610" />
+              <mxPoint x="770" y="1610" />
+              <mxPoint x="770" y="1395" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Arrow 4: CodeGen Node → S3 Outputs (write 11 files) -->
+        <mxCell id="cg-e4" edge="1" parent="1" source="cg-6" target="cg-s3-out" style="endArrow=classic;html=1;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;rounded=0;" value="Write 11 Terraform Files">
+          <mxGeometry height="50" relative="1" width="50" x="-0.1127" y="-40" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="895" y="1870" />
+              <mxPoint x="1100" y="1870" />
+              <mxPoint x="1100" y="1980" />
+              <mxPoint x="1100" y="2050" />
+              <mxPoint x="1055" y="2050" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Arrow 5: S3 Inputs → CodeGen Node (read plan + org knowledge) -->
+        <mxCell id="cg-e5" edge="1" parent="1" source="cg-s3-in" target="cg-6" style="endArrow=classic;html=1;exitX=0.25;exitY=0;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;rounded=0;" value="Read Input">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <Array as="points">
+              <mxPoint x="815" y="2055" />
+              <mxPoint x="720" y="2055" />
+              <mxPoint x="720" y="1850" />
+              <mxPoint x="805" y="1850" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Arrow 6: CodeGen Node → Validation Agent (downstream) -->
+        <mxCell id="cg-e6" edge="1" parent="1" source="cg-6" target="cg-ds-va" style="endArrow=classic;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;rounded=0;" value="📁 CodegenOutput (11 files)">
+          <mxGeometry height="50" relative="1" width="50" x="0.5217" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1175" y="1745" />
+              <mxPoint x="1175" y="1830" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ═══════════════════ ANNOTATION NOTES ═══════════════════ -->
+        <mxCell id="cg-n1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontColor=#01579b;fontStyle=2" value="🧠 Verifies every HCL argument via MCP docs — never from memory" vertex="1">
+          <mxGeometry height="30" width="240" x="730" y="1672" as="geometry" />
+        </mxCell>
+        <mxCell id="cg-n2" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontColor=#2e7d32;fontStyle=2" value="🗂️ S3 migration planned — local filesystem used today" vertex="1">
+          <mxGeometry height="40" width="210" x="1165" y="2155" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

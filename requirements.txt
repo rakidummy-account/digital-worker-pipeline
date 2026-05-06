@@ -9,6 +9,7 @@ pydantic>=2.0
 pydantic-settings>=2.0
 tenacity>=8.2
 typing-extensions>=4.9
+bedrock-agentcore
 
 # Test / dev dependencies
 pytest>=8.0

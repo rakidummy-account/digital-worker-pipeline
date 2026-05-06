@@ -44,7 +44,7 @@ Usage
     llm = ChatBedrockConverse(model="us.meta.llama3-3-70b-instruct-v1:0")
     s3  = boto3.client("s3", region_name="us-east-1")
 
-    graph = build_planning_subgraph(llm=llm, data_dir="data")
+    graph = build_planning_subgraph(llm=llm, s3_bucket="stt-digital-worker-state")
 
     # Run the graph
     result = await graph.ainvoke({
@@ -171,7 +171,7 @@ def _annotate_error_node(state: PlannerGraphState) -> dict[str, Any]:
 
 def build_planning_subgraph(
     llm: Any,
-    data_dir: str,
+    s3_bucket: str,
     tools: list | None = None,
     checkpointer: Any | None = None,
 ) -> Any:
@@ -181,26 +181,25 @@ def build_planning_subgraph(
     Parameters
     ----------
     llm         : BaseChatModel (e.g. ChatBedrockConverse)
-    data_dir    : Root directory containing the sessions/ folder tree.
-                  Local dev: "data"  →  data/sessions/{ticket_id}/...
-                  Production: swap to S3 helpers by changing agent.py only.
+    s3_bucket   : Name of the S3 bucket containing all artifacts.
     tools       : optional list of LangChain tools for the planner
     checkpointer: optional LangGraph checkpointer for persistence
-                  (e.g. DynamoDB saver in production, InMemorySaver locally)
 
     Returns
     -------
     Compiled LangGraph StateGraph (CompiledGraph)
     """
+    bucket = s3_bucket
+
     # Build node callables
     planner_node = build_planner_node(
         llm=llm,
-        data_dir=data_dir,
+        s3_bucket=bucket,
         tools=tools,
     )
     reviewer_node = build_reviewer_node(
         llm=llm,
-        data_dir=data_dir,
+        s3_bucket=bucket,
     )
 
     # ----------------------------------------------------------------

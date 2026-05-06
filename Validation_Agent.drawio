@@ -1,0 +1,192 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36">
+  <diagram name="Page-1" id="validation-agent-v1">
+    <mxGraphModel dx="2580" dy="403" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ═══════════════════ 1. INPUT LAYER ═══════════════════ -->
+        <mxCell id="va-1" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;startSize=30;" value="1. INPUT LAYER" vertex="1">
+          <mxGeometry height="400" width="200" x="480" y="1630" as="geometry" />
+        </mxCell>
+        <mxCell id="va-2" parent="va-1" style="verticalLabelPosition=bottom;html=1;verticalAlign=top;align=center;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloud;fillColor=#666666;strokeColor=none;" value="&lt;b&gt;CodeGen Agent&lt;/b&gt;" vertex="1">
+          <mxGeometry height="50" width="50" x="75" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="va-3" parent="va-1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;arcSize=10;" value="&lt;b&gt;Orchestrator Agent&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;Triggers validation after CodeGen&lt;/font&gt;" vertex="1">
+          <mxGeometry height="60" width="140" x="30" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="va-4" parent="va-3" style="shape=mxgraph.aws4.gear;fillColor=#666666;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="15" width="15" x="5" y="5" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════ 2. VALIDATION AGENT ═══════════════════ -->
+        <mxCell id="va-5" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#01579b;fontStyle=1;startSize=30;" value="2. VALIDATION AGENT (LangGraph ReAct)" vertex="1">
+          <mxGeometry height="400" width="440" x="720" y="1630" as="geometry" />
+        </mxCell>
+        <!-- Validation Node — 5-step workflow -->
+        <mxCell id="va-6" parent="va-5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#01579b;align=left;spacingLeft=35;" value="&lt;b&gt;Validation Node (ReAct Agent)&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;Step 1 — terraform_init → get error report&lt;br/&gt;Step 2 — list_tf_files → discover all .tf files&lt;br/&gt;Step 3 — read_tf_file for every file in errors&lt;br/&gt;Step 4 — Identify errors, locate exact lines&lt;br/&gt;Step 5 — Output structured HCL patch blocks&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;+ SUMMARY section&lt;/font&gt;" vertex="1">
+          <mxGeometry height="155" width="195" x="20" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="va-7" parent="va-6" style="shape=mxgraph.aws4.brain;fillColor=#01579b;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="20" width="20" x="8" y="8" as="geometry" />
+        </mxCell>
+        <!-- Patch Engine -->
+        <mxCell id="va-8" parent="va-5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e3f2fd;strokeColor=#01579b;align=left;spacingLeft=10;fontStyle=0;" value="&lt;b&gt;Patch Engine (Python)&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;_parse_tf_patches() — parse blocks from response&lt;br/&gt;_apply_tf_patches() — apply patches in-place&lt;br/&gt;_closest_matches() + _whitespace_diagnosis()&lt;br/&gt;_expand_new() — (blank) sentinel decoder&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="205" x="225" y="50" as="geometry" />
+        </mxCell>
+        <!-- Patch Operations -->
+        <mxCell id="va-9" parent="va-5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0f4ff;strokeColor=#01579b;align=left;spacingLeft=10;fontStyle=0;" value="&lt;b&gt;Supported Patch Operations&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;REPLACE — swap one line for another&lt;br/&gt;INSERT — add line between two existing lines&lt;br/&gt;APPEND — add lines after an anchor line&lt;br/&gt;DELETE — remove a specific line&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="205" x="225" y="145" as="geometry" />
+        </mxCell>
+        <!-- Self-Check Checklist -->
+        <mxCell id="va-10" parent="va-5" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0f4ff;strokeColor=#01579b;align=left;spacingLeft=10;fontStyle=0;" value="&lt;b&gt;Self-Check Checklist (7 items)&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;□ read_tf_file called for every error file?&lt;br/&gt;□ OLD/TARGET lines match file exactly?&lt;br/&gt;□ BEFORE context used for duplicate lines?&lt;br/&gt;□ All org-standard violations addressed?&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="205" x="225" y="240" as="geometry" />
+        </mxCell>
+        <!-- Bottom note -->
+        <mxCell id="va-11n" parent="va-5" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontColor=#01579b;fontStyle=2" value="🔧 Two-stage: agent generates patch plan → Python engine applies changes" vertex="1">
+          <mxGeometry height="30" width="410" x="15" y="355" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════ 3. EXTERNAL TOOLS LAYER ═══════════════════ -->
+        <mxCell id="va-tl" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#fff9c4;strokeColor=#fbc02d;fontStyle=1;startSize=30;" value="3. EXTERNAL TOOLS LAYER" vertex="1">
+          <mxGeometry height="280" width="300" x="800" y="1330" as="geometry" />
+        </mxCell>
+        <!-- Tool 1: terraform_init -->
+        <mxCell id="va-t1" parent="va-tl" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#fbc02d;align=left;spacingLeft=30;" value="&lt;b&gt;terraform_init Tool&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;Runs tf init/validate — returns error report&lt;br/&gt;(static today; real CLI call planned)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="60" width="260" x="20" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="va-t1g" parent="va-t1" style="shape=mxgraph.aws4.gear;fillColor=#fbc02d;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="15" width="15" x="5" y="5" as="geometry" />
+        </mxCell>
+        <!-- Tool 2: list_tf_files -->
+        <mxCell id="va-t2" parent="va-tl" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#fbc02d;align=left;spacingLeft=30;" value="&lt;b&gt;list_tf_files Tool&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;Lists all .tf files in generated/ directory&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="260" x="20" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="va-t2g" parent="va-t2" style="shape=mxgraph.aws4.gear;fillColor=#fbc02d;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="15" width="15" x="5" y="5" as="geometry" />
+        </mxCell>
+        <!-- Tool 3: read_tf_file -->
+        <mxCell id="va-t3" parent="va-tl" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#fbc02d;align=left;spacingLeft=30;" value="&lt;b&gt;read_tf_file Tool&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size: 10px&#39;&gt;Reads .tf file with line numbers for precise patching&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="260" x="20" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="va-t3g" parent="va-t3" style="shape=mxgraph.aws4.gear;fillColor=#fbc02d;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="15" width="15" x="5" y="5" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════ 4. S3 ARTIFACT STORAGE ═══════════════════ -->
+        <mxCell id="va-s3" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#e8f5e9;strokeColor=#2e7d32;fontStyle=1;startSize=30;" value="4. S3 ARTIFACT STORAGE" vertex="1">
+          <mxGeometry height="260" width="440" x="720" y="2070" as="geometry" />
+        </mxCell>
+        <!-- Inputs box -->
+        <mxCell id="va-s3-in" parent="va-s3" style="shape=module;align=left;spacingLeft=40;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2e7d32;" value="&lt;b&gt;Inputs (read)&lt;/b&gt;&lt;br/&gt;📁 sessions/{jira_ticket_id}/generated/&lt;br/&gt;&nbsp;&nbsp;11 .tf files generated by CodeGen Agent" vertex="1">
+          <mxGeometry height="80" width="190" x="20" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="va-s3-ins" parent="va-s3-in" style="shape=mxgraph.aws4.s3_bucket;fillColor=#2e7d32;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="10" y="10" as="geometry" />
+        </mxCell>
+        <!-- Outputs box -->
+        <mxCell id="va-s3-out" parent="va-s3" style="shape=module;align=left;spacingLeft=40;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2e7d32;" value="&lt;b&gt;Outputs (write)&lt;/b&gt;&lt;br/&gt;📁 sessions/{id}/generated/ — patched .tf files&lt;br/&gt;&nbsp;&nbsp;REPLACE / INSERT / APPEND / DELETE applied&lt;br/&gt;📄 sessions/{id}/validation_report.json (planned)" vertex="1">
+          <mxGeometry height="110" width="215" x="220" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="va-s3-outs" parent="va-s3-out" style="shape=mxgraph.aws4.s3_bucket;fillColor=#2e7d32;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="25" width="25" x="10" y="10" as="geometry" />
+        </mxCell>
+        <!-- Future note -->
+        <mxCell id="va-s3-note" parent="va-s3" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;" value="&lt;font style=&#39;font-size: 10px&#39;&gt;⚠️ Future implementation — currently uses local filesystem path; full S3 migration planned&lt;/font&gt;" vertex="1">
+          <mxGeometry height="30" width="400" x="20" y="215" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════ 5. DOWNSTREAM CONSUMER ═══════════════════ -->
+        <mxCell id="va-ds" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#7b1fa2;fontStyle=1;startSize=30;" value="5. DOWNSTREAM CONSUMER" vertex="1">
+          <mxGeometry height="400" width="220" x="1210" y="1630" as="geometry" />
+        </mxCell>
+        <mxCell id="va-ds-hr" parent="va-ds" style="verticalLabelPosition=bottom;html=1;verticalAlign=top;align=center;shape=mxgraph.aws4.user;fillColor=#7b1fa2;strokeColor=none;" value="&lt;b&gt;Human Review /&lt;br/&gt;Deployment&lt;/b&gt;" vertex="1">
+          <mxGeometry height="50" width="50" x="85" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="va-ds-note" parent="va-ds" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontColor=#7b1fa2;fontStyle=2;fontSize=9;" value="Validated &amp; patched .tf files ready for terraform apply" vertex="1">
+          <mxGeometry height="50" width="180" x="20" y="240" as="geometry" />
+        </mxCell>
+
+        <!-- ═══════════════════ ARROWS ═══════════════════ -->
+
+        <!-- Arrow 1: CodeGen Agent icon → Orchestrator (same swimlane) -->
+        <mxCell id="va-e1" edge="1" parent="1" source="va-2" target="va-3" style="endArrow=classic;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;rounded=0;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry" />
+        </mxCell>
+
+        <!-- Arrow 2: Orchestrator → Validation Node -->
+        <mxCell id="va-e2" edge="1" parent="1" source="va-3" target="va-6" style="endArrow=classic;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;rounded=0;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <Array as="points">
+              <mxPoint x="700" y="1860" />
+              <mxPoint x="700" y="1735" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Arrow 3: Validation Node ↔ Tools (bidirectional dashed) -->
+        <mxCell id="va-e3" edge="1" parent="1" source="va-6" target="va-t1" style="endArrow=classic;startArrow=classic;html=1;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;rounded=0;" value="Tool Context Retrieval">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <Array as="points">
+              <mxPoint x="1060" y="1735" />
+              <mxPoint x="1060" y="1610" />
+              <mxPoint x="770" y="1610" />
+              <mxPoint x="770" y="1440" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Arrow 4: Validation Node → Patch Engine (internal processing) -->
+        <mxCell id="va-e4" edge="1" parent="1" source="va-6" target="va-8" style="endArrow=classic;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;rounded=0;" value="Patch Blocks">
+          <mxGeometry height="50" relative="1" width="50" as="geometry" />
+        </mxCell>
+
+        <!-- Arrow 5: S3 Inputs → Validation Node (read .tf files) -->
+        <mxCell id="va-e5" edge="1" parent="1" source="va-s3-in" target="va-6" style="endArrow=classic;html=1;exitX=0.25;exitY=0;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;rounded=0;" value="Read .tf Files">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <Array as="points">
+              <mxPoint x="815" y="2055" />
+              <mxPoint x="720" y="2055" />
+              <mxPoint x="720" y="1850" />
+              <mxPoint x="805" y="1850" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Arrow 6: Patch Engine → S3 Outputs (write patched files) -->
+        <mxCell id="va-e6" edge="1" parent="1" source="va-8" target="va-s3-out" style="endArrow=classic;html=1;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;rounded=0;" value="Write Patched Files">
+          <mxGeometry height="50" relative="1" width="50" x="-0.1127" y="-40" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1050" y="1780" />
+              <mxPoint x="1100" y="1780" />
+              <mxPoint x="1100" y="1980" />
+              <mxPoint x="1100" y="2050" />
+              <mxPoint x="1055" y="2050" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Arrow 7: Validation Node → Human Review / Deployment -->
+        <mxCell id="va-e7" edge="1" parent="1" source="va-6" target="va-ds-hr" style="endArrow=classic;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;rounded=0;" value="✅ Validated Terraform">
+          <mxGeometry height="50" relative="1" width="50" x="0.5217" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1175" y="1735" />
+              <mxPoint x="1175" y="1810" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ═══════════════════ ANNOTATION NOTES ═══════════════════ -->
+        <mxCell id="va-n1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontColor=#01579b;fontStyle=2" value="🧠 No middleware — direct ReAct loop; org-standard violations caught &amp; patched" vertex="1">
+          <mxGeometry height="30" width="260" x="730" y="1672" as="geometry" />
+        </mxCell>
+        <mxCell id="va-n2" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontColor=#2e7d32;fontStyle=2" value="🗂️ S3 migration planned — local filesystem used today" vertex="1">
+          <mxGeometry height="40" width="210" x="1165" y="2155" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
